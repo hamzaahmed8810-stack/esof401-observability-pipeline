@@ -23,7 +23,9 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run automated tests
-        run: python -m pytest
+        env:
+          PYTHONPATH: .
+        run: pytest
 
       - name: Build Docker image
         run: docker build -t esof401-task-api:latest .

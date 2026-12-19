@@ -15,7 +15,7 @@ class JsonFormatter(logging.Formatter):
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "service": "esof401-task-api",
-            "student": "Hamza Ozkan (20232022007)",
+            "student": "Hamza Oglu (20232022007)",
             "message": record.getMessage(),
         }
         return json.dumps(log_data)
@@ -76,7 +76,7 @@ def home():
     logger.info("Home endpoint accessed")
     return {
         "app": "ESOF401 Task Manager API",
-        "owner": "Hamza Ozkan",
+        "owner": "Hamza Oglu",
         "student_id": "20232022007",
         "status": "running"
     }

@@ -14,6 +14,7 @@ esof401-observability-pipeline/
 │   └── workflows/
 │       └── ci-cd.yml            # GitHub Actions pipeline (build, test, Docker image verification)
 ├── app/
+│   ├── __init__.py              # Marks app as a Python package
 │   └── main.py                  # FastAPI app, Prometheus metrics, and structured JSON logging
 ├── configs/
 │   ├── grafana-datasources.yml  # Grafana auto-provisioning for Prometheus and Loki
@@ -63,7 +64,7 @@ All five services are orchestrated with Docker Compose:
 
 ### 1. Clone and Start the Stack
 ```bash
-git clone [https://github.com/hamzaahmed8810-stack/esof401-observability-pipeline.git](https://github.com/hamzaahmed8810-stack/esof401-observability-pipeline.git)
+git clone https://github.com/hamzaahmed8810-stack/esof401-observability-pipeline.git
 cd esof401-observability-pipeline
 docker compose up --build -d
 ```

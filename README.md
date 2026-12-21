@@ -12,14 +12,16 @@ A containerized FastAPI Task Manager microservice with an automated GitHub Actio
 esof401-observability-pipeline/
 ├── .github/
 │   └── workflows/
-│       └── ci-cd.yml        # GitHub Actions pipeline (build, test, Docker image verification)
+│       └── ci-cd.yml            # GitHub Actions pipeline (build, test, Docker image verification)
 ├── app/
-│   └── main.py              # FastAPI app, Prometheus metrics, and structured JSON logging
+│   └── main.py                  # FastAPI app, Prometheus metrics, and structured JSON logging
 ├── configs/
-│   ├── prometheus.yml       # Prometheus scrape configuration
-│   └── promtail-config.yml  # Promtail log collection and Loki push configuration
+│   ├── grafana-datasources.yml  # Grafana auto-provisioning for Prometheus and Loki
+│   ├── loki-config.yml          # Loki server and TSDB storage configuration
+│   ├── prometheus.yml           # Prometheus scrape configuration
+│   └── promtail-config.yml      # Promtail log collection and Loki push configuration
 ├── tests/
-│   └── test_main.py         # Automated pytest tests
+│   └── test_app.py              # Automated pytest tests
 ├── .dockerignore
 ├── .gitignore
 ├── Dockerfile
@@ -74,7 +76,7 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 ### 2. Run Automated Tests Locally (Optional)
 ```bash
 pip install -r requirements.txt
-pytest
+python -m pytest
 ```
 
 ### 3. Verify Endpoints & Generate Sample Traffic
@@ -88,16 +90,30 @@ curl http://localhost:8000/simulate-error
 ## Observability Verification
 
 - **Prometheus Targets:** Open `http://localhost:9090/targets` and confirm `esof401-task-api` (`http://app:8000/metrics`) is in state **`UP`**.
-- **Grafana Dashboard:** Open `http://localhost:3000` to view **`ESOF401 Dashboard - Hamza Oglu (20232022007)`** with:
-  - **Total HTTP Requests:** `app_requests_total`
+- **Grafana Dashboard:** Open `http://localhost:3000`. Both `Prometheus` and `Loki` data sources are auto-provisioned via `configs/grafana-datasources.yml`. The **`ESOF401 Dashboard - Hamza Oglu (20232022007)`** includes six panels (created in the Grafana UI):
+  - **API Status**
+  - **Total HTTP Requests** & **HTTP Requests by Endpoint & Status** (`app_requests_total`)
+  - **Error Rate (4xx + 5xx):**
+    ```promql
+    100 * (sum(app_requests_total{status=~"[45].."}) or vector(0)) / sum(app_requests_total)
+    ```
+  - **Average Response Time:**
+    ```promql
+    sum(app_request_duration_seconds_sum) / sum(app_request_duration_seconds_count)
+    ```
   - **HTTP Request Latency (p95):**
     ```promql
     histogram_quantile(0.95, sum by (le) (rate(app_request_duration_seconds_bucket[5m])))
     ```
-- **Loki Error Logs:** Open **Explore → Loki** in Grafana and run:
-  ```logql
-  {job="esof401-app"} | json | level="ERROR"
-  ```
+- **Loki Logs:** Open **Explore → Loki** in Grafana and run:
+  - All structured logs (`INFO`, `WARNING`, `ERROR`):
+    ```logql
+    {job="esof401-app"} | json
+    ```
+  - Filter by error level only:
+    ```logql
+    {job="esof401-app"} | json | level="ERROR"
+    ```
 
 ### Structured JSON Log Format
 ```json
@@ -112,7 +128,7 @@ curl http://localhost:8000/simulate-error
 
 ## CI/CD Pipeline
 
-The workflow in `.github/workflows/ci-cd.yml` runs on every `push` to `main` via the **`build-test-package`** job:
+The workflow in `.github/workflows/ci-cd.yml` runs on every `push` and `pull_request` via the **`build-test-package`** job:
 1. Check out repository code
 2. Set up Python 3.12
 3. Install dependencies
